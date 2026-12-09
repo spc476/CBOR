@@ -199,6 +199,32 @@ test('ARRAY',"826161a161626163",{ "a" , { b = "c" }})
 rtst('MAP',{ a = "A" , b = 'B' , c = 'C' , d = "D" , e = [[E]] })
 
 -- *********************************************************************
+-- Tables with holes are not sequences: '#' may be larger than the number
+-- of items, and 'ipairs' stops at the first hole.  Encoding them as an
+-- ARRAY either produces invalid CBOR or silently loses items, so they
+-- must be encoded as a MAP with integer keys.
+-- *********************************************************************
+
+local sparse =
+{
+  -- '#' is 1 here, so the old code encoded this as ARRAY(1) and lost [3]
+  { [1] = 2 , [3] = 4 },
+
+  -- '#' is 4 here, so the old code encoded ARRAY(4) with only two items
+  { [1] = "a" , [2] = "b" , [4] = "d" },
+
+  -- '#' is 3 here, so the old code encoded this as ARRAY(3) and lost [5]
+  { [1] = "a" , [2] = "b" , [3] = "c" , [5] = "e" },
+
+  -- multiple holes, past the end of the array part
+  { [1] = "a" , [2] = "b" , [4] = "d" , [6] = "f" },
+}
+
+for _,value in ipairs(sparse) do
+  rtst('MAP',value)
+end
+
+-- *********************************************************************
 -- Test for a custom null and undefined values.  By default, Lua treats
 -- null and undefined as nil when decoding, and any nil value becomes null
 -- when encoding.  If you want special sentinel values, define cbor.null
