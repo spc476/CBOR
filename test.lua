@@ -236,6 +236,35 @@ test('MAP',"a201020304",{ [1] = 2 , [3] = 4},
               .. cbor.encode(3) .. cbor.encode(4)
         end)
 rtst('MAP',{ [1] = 2 , [3] = 4 },cbor.TYPE.MAP)
+
+-- *********************************************************************
+-- Tables with holes are not sequences.  The '#' operator returns a
+-- border, not the number of items, and 'ipairs' stops at the first hole,
+-- so encoding such a table as an ARRAY either produces invalid CBOR
+-- (the announced count is larger than the number of encoded items) or
+-- silently drops every item past the first hole.  They must be encoded
+-- as a MAP.  The tests above force the type; these exercise the
+-- automatic type selection.
+-- *********************************************************************
+
+local sparse =
+{
+  -- '#' is 1 here, so the old code encoded this as ARRAY(1) and lost [3]
+  { [1] = 2 , [3] = 4 },
+
+  -- '#' is 4 here, so the old code encoded ARRAY(4) with only two items
+  { [1] = "a" , [2] = "b" , [4] = "d" },
+
+  -- '#' is 3 here, so the old code encoded this as ARRAY(3) and lost [5]
+  { [1] = "a" , [2] = "b" , [3] = "c" , [5] = "e" },
+
+  -- multiple holes, past the end of the array part
+  { [1] = "a" , [2] = "b" , [4] = "d" , [6] = "f" },
+}
+
+for _,value in ipairs(sparse) do
+  rtst('MAP',value)
+end
 test('MAP',"a26161016162820203",{ a = 1 , b = { 2, 3 } },
         function()
           return cbor.TYPE.MAP(2)

@@ -1324,12 +1324,51 @@ function pdecode(packet,pos,conv,ref)
 end
 
 -- ***********************************************************************
+-- Usage:       okay = issequence(t)
+-- Desc:        Determine if a table is a Lua sequence (that is, an array)
+-- Input:       t (table) table to check
+-- Return:      okay (boolean) true if the keys of t are exactly the
+--              integers 1 .. n for some n > 0
+-- Note:        The length operator ('#') returns a border, not
+--              necessarily the number of items in the table.  For a
+--              table with holes it can return a value larger than the
+--              number of items, or the number of items before the first
+--              hole, while 'ipairs' always stops at the first hole.
+--              Treating such a table as a CBOR ARRAY therefore either
+--              produces invalid CBOR (the announced item count is larger
+--              than the number of items actually encoded) or silently
+--              drops every item past the first hole.  As CBOR arrays
+--              cannot represent holes, only true sequences are encoded
+--              as ARRAY; any other table is encoded as a MAP.
+-- ***********************************************************************
+
+local function issequence(t)
+  local count = 0
+  local last  = 0
+
+  for key in pairs(t) do
+    if type(key) ~= 'number'
+    or math.type(key) ~= 'integer'
+    or key < 1 then
+      return false
+    end
+
+    count = count + 1
+    if key > last then last = key end
+  end
+
+  -- count keys, all integers in 1 .. last; if last == count then the
+  -- keys are exactly 1 .. count and there are no holes
+  return count > 0 and last == count
+end
+
+-- ***********************************************************************
 
 local function generic(value,sref,stref)
   local mt = getmetatable(value)
   if not mt then
     if type(value) == 'table' then
-      if #value > 0 then
+      if issequence(value) then
         return TYPE.ARRAY(value,sref,stref)
       else
         return TYPE.MAP(value,sref,stref)

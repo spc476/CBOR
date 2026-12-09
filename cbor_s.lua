@@ -271,6 +271,33 @@ end
 
 -- ***************************************************************
 --
+-- Determine if a table is a Lua sequence (its keys are exactly the
+-- integers 1 .. n for some n > 0).  The length operator ('#') returns a
+-- border, not necessarily the number of items, so it cannot be used for
+-- this test.
+--
+-- ***********************************************************************
+
+local function issequence(value)
+  local count = 0
+  local last  = 0
+
+  for key in pairs(value) do
+    if type(key) ~= 'number'
+    or math.type(key) ~= 'integer'
+    or key < 1 then
+      return false
+    end
+
+    count = count + 1
+    if key > last then last = key end
+  end
+
+  return count > 0 and last == count
+end
+
+-- ***************************************************************
+--
 --                              __ENCODE_MAP
 --
 -- A table of functions to map Lua values to CBOR encoded values.  nil,
@@ -278,9 +305,11 @@ end
 -- is valid UTF8, then it's encoded as a CBOR TEXT.
 --
 -- For tables, if the __tocbor method exists, it will be called; otherwise,
--- if the table has a length greater than 0, it's encoded as an ARRAY;
--- otherwise it's encoded as a MAP (so empty tables will end up as a MAP by
--- default).
+-- if the table is a sequence (its keys are exactly 1 .. n for some n > 0),
+-- it's encoded as an ARRAY; otherwise it's encoded as a MAP (so empty
+-- tables will end up as a MAP by default).  Note that a table with holes
+-- is *not* a sequence---encoding it as an ARRAY would either produce
+-- invalid CBOR or silently lose items past the first hole.
 --
 -- Other Lua types are not supported.
 --
@@ -332,7 +361,7 @@ local ENCODE_MAP =
     if mt and mt.__tocbor then
       return mt.__tocbor(value)
     else
-      if #value > 0 then
+      if issequence(value) then
         local res = cbor_c.encode(0x80,#value)
         for _,item in ipairs(value) do
           res = res .. encode(item)
