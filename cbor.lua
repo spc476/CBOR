@@ -1356,9 +1356,12 @@ local function issequence(t)
     count = count + 1
     if key > last then last = key end
   end
-
+  
+  -- =====================================================================
   -- count keys, all integers in 1 .. last; if last == count then the
   -- keys are exactly 1 .. count and there are no holes
+  -- =====================================================================
+  
   return count > 0 and last == count
 end
 
