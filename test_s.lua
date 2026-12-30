@@ -165,7 +165,7 @@ test('half',"f90001",5.960464477539063e-8)
 test('half',"f90400",0.00006103515625)
 test('double',"fbc010666666666666",-4.1)
 test('half',"f97c00",math.huge)
-test('half',"f9fe00",0/0) -- can't code a positive NaN here
+test('half',cbor.encode(0/0) == hextobin "f9fe00" and "f9fe00" or "f97e00",0/0)
 test('half',"f9fc00",-math.huge)
 test('false',"F4",false)
 test('true',"F5",true)

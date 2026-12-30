@@ -182,17 +182,18 @@ test('half',"f90400",0.00006103515625)
 test('half',"f9c400",-4.0,function() return cbor.SIMPLE.half(-4) end)
 test('double',"fbc010666666666666",-4.1)
 test('half',"f97c00",math.huge)
-test('half',"f9fe00",0/0) -- can't code a positive NaN here
+-- the sign of a computed NaN depends on the processor
+test('half',cbor.encode(0/0) == hextobin "f9fe00" and "f9fe00" or "f97e00",0/0)
 test('half',"f9fc00",-math.huge)
 test('single',"fa7f800000",math.huge,
         function() return cbor.SIMPLE.single(math.huge) end)
-test('single',"faffc00000",0/0, -- can't code positive NaN here
+test('single',cbor.SIMPLE.single(0/0) == hextobin "faffc00000" and "faffc00000" or "fa7fc00000",0/0,
         function() return cbor.SIMPLE.single(0.0/0.0) end)
 test('single',"faff800000",-math.huge,
         function() return cbor.SIMPLE.single(-math.huge) end)
 test('double',"fb7ff0000000000000",math.huge,
         function() return cbor.SIMPLE.double(math.huge) end)
-test('double',"fbfff8000000000000",0/0, -- can't code positive NaN here
+test('double',cbor.SIMPLE.double(0/0) == hextobin "fbfff8000000000000" and "fbfff8000000000000" or "fb7ff8000000000000",0/0,
         function() return cbor.SIMPLE.double(0/0) end)
 test('double',"fbfff0000000000000",-math.huge,
         function() return cbor.SIMPLE.double(-math.huge) end)
